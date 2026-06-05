@@ -1,0 +1,2108 @@
+const modules = [
+  ["overview", "资产总览", "⌂"],
+  ["records", "收支分析", "＋"],
+  ["finance", "理财模块", "财"],
+  ["debts", "债务模块", "债"],
+  ["classes", "资产分类", "☷"],
+  ["analysis", "统计分析", "◇"],
+  ["tools", "辅助工具", "⚙"],
+  ["strategies", "业务设计", "◎"],
+  ["accounts", "账户管理", "◫"],
+];
+
+const today = new Date().toISOString().slice(0, 10);
+const seed = {
+  user: {
+    name: "演示用户",
+    account: "demo",
+    phone: "13888888888",
+    email: "demo@example.com",
+    currency: "CNY",
+    theme: "light",
+    avatar: "",
+    birthday: "1992-05-18",
+    city: "上海",
+    occupation: "产品经理",
+    riskLevel: "稳健型",
+    privacyLock: "已开启",
+    dataMask: "已开启",
+    deviceName: "PC / APP / 小程序",
+  },
+  rates: { CNY: 1, USD: 7.22, HKD: 0.92, EUR: 7.82, JPY: 0.046 },
+  accounts: [
+    { id: "cash", name: "招商储蓄卡", owner: "本人", currency: "CNY", type: "现金账户", balance: 128000, liability: 0, enabled: true, default: true },
+    { id: "broker", name: "证券账户", owner: "本人", currency: "CNY", type: "投资账户", balance: 268000, liability: 0, enabled: true },
+    { id: "usd", name: "美元现金账户", owner: "本人", currency: "USD", type: "外币账户", balance: 8200, liability: 0, enabled: true },
+    { id: "mortgage", name: "房贷账户", owner: "家庭", currency: "CNY", type: "负债账户", balance: 0, liability: 520000, enabled: true },
+  ],
+  assetClasses: [
+    { id: "cashClass", name: "现金类", children: ["活期", "货币基金"], visible: true, value: 1641827, openingValue: 1200000, targetValue: 12000000, income: 36300, expense: 28200, laborIncome: 106300, color: "#539f8d" },
+    { id: "equity", name: "权益类", children: ["股票", "基金"], visible: true, value: 1276482, openingValue: 900000, targetValue: 18000000, income: 172419, expense: 4600, laborIncome: 0, color: "#b9d765" },
+    { id: "debt", name: "债权类", children: ["债券", "定期"], visible: true, value: 202912, openingValue: 180000, targetValue: 8000000, income: 12600, expense: 18000, laborIncome: 0, color: "#f5a623" },
+    { id: "commodity", name: "商品类", children: ["黄金"], visible: true, value: 74375, openingValue: 62000, targetValue: 5000000, income: 6800, expense: 0, laborIncome: 0, color: "#ffc72c" },
+    { id: "crypto", name: "加密类", children: ["BTC", "ETH"], visible: true, value: 364227.7, openingValue: 110000, targetValue: 7000000, income: 27400, expense: 0, laborIncome: 0, color: "#ff7f50" },
+  ],
+  records: [
+    { id: 1, type: "income", category: "劳动收入", sub: "工资", amount: 36000, currency: "CNY", accountId: "cash", date: "2026-01-15", note: "工资收入" },
+    { id: 2, type: "income", category: "理财收入", sub: "基金", amount: 12600, currency: "CNY", accountId: "broker", date: "2026-02-20", note: "基金赎回收益" },
+    { id: 3, type: "expense", category: "生活消费", sub: "餐饮购物", amount: 8200, currency: "CNY", accountId: "cash", date: "2026-03-02", note: "家庭消费" },
+    { id: 4, type: "expense", category: "偿债支出", sub: "房贷", amount: 18000, currency: "CNY", accountId: "mortgage", date: "2026-04-05", note: "含利息 6400" },
+    { id: 5, type: "expense", category: "理财亏损", sub: "股票亏损", amount: 4600, currency: "CNY", accountId: "broker", date: "2026-04-18", note: "调仓损耗" },
+    { id: 6, type: "transfer", category: "跨币种转账", sub: "USD", amount: 2000, currency: "USD", accountId: "usd", date: "2026-05-08", note: "记录汇率 7.22" },
+  ],
+  budgets: [
+    { id: "b1", name: "月度总预算", category: "全部支出", amount: 18000, used: 13200 },
+    { id: "b2", name: "生活消费", category: "生活消费", amount: 9000, used: 8200 },
+    { id: "b3", name: "理财亏损", category: "理财亏损", amount: 6000, used: 4600 },
+  ],
+  customCategories: { records: { income: [], expense: [], transfer: [] }, finance: [] },
+  recordTags: { tagsByCategory: {}, lastByCategory: {} },
+  recorders: [],
+  reminders: [
+    { date: "2026-06-01", title: "房贷还款提醒", type: "还款" },
+    { date: "2026-06-15", title: "指数基金定投", type: "定投" },
+    { date: "2026-07-01", title: "定期理财到期", type: "到期" },
+  ],
+  debts: [
+    { id: 1, category: "payable", type: "借入", name: "房贷账户", principal: 520000, annualRate: 4.2, amount: 552760, note: "家庭住房贷款", attachment: "", startDate: "2026-01-01", dueDate: "2026-12-31", repaymentMethod: "equalPrincipalInterest" },
+    { id: 2, category: "receivable", type: "借出", name: "朋友周转", principal: 12000, annualRate: 3.6, amount: 12432, note: "短期借款", attachment: "", startDate: "2026-03-10", dueDate: "2026-09-10", repaymentMethod: "equalPrincipalEqualInterest" },
+  ],
+  strategies: Array.from({ length: 9 }, (_, index) => ({
+    id: index + 1,
+    name: `方案 ${index + 1}`,
+    active: index === 0,
+    target: index === 0 ? "稳健增值" : "待设计",
+    allocation: [35, 40, 20, 5],
+    debtLimit: 45 - index,
+    annualReturn: 6 + index * 0.4,
+    risk: index < 3 ? "低回撤" : index < 6 ? "均衡" : "进取",
+  })),
+};
+
+let state = loadState();
+let auth = loadAuth();
+let authMode = "login";
+let currentModule = "overview";
+let ledgerPeriod = "month";
+let ledgerTrendMode = "expense";
+let filters = {
+  account: "all",
+  periodPreset: "year",
+  startDate: "",
+  endDate: "",
+  assetClass: "all",
+  currency: state.user.currency,
+};
+
+function loadState() {
+  const saved = localStorage.getItem("asset-platform-v18");
+  const loaded = saved ? JSON.parse(saved) : structuredClone(seed);
+  loaded.user = { ...seed.user, ...loaded.user };
+  loaded.assetClasses = normalizeAssetClasses(loaded.assetClasses);
+  loaded.debts = loaded.debts || structuredClone(seed.debts);
+  loaded.customCategories = normalizeCustomCategories(loaded.customCategories);
+  loaded.recordTags = {
+    tagsByCategory: { ...seed.recordTags.tagsByCategory, ...(loaded.recordTags?.tagsByCategory || {}) },
+    lastByCategory: { ...seed.recordTags.lastByCategory, ...(loaded.recordTags?.lastByCategory || {}) },
+  };
+  loaded.recorders = Array.isArray(loaded.recorders) ? loaded.recorders : [];
+  return loaded;
+}
+
+function normalizeCustomCategories(categories = {}) {
+  const savedRecords = categories.records;
+  const records = Array.isArray(savedRecords)
+    ? { income: [], expense: savedRecords, transfer: [] }
+    : { ...seed.customCategories.records, ...(savedRecords || {}) };
+  return { ...seed.customCategories, ...categories, records };
+}
+
+function normalizeAssetClasses(classes = []) {
+  const savedById = new Map(classes.map((item) => [item.id, item]));
+  const merged = seed.assetClasses.map((item) => ({ ...item, ...(savedById.get(item.id) || {}) }));
+  classes.forEach((item) => {
+    if (!seed.assetClasses.some((base) => base.id === item.id)) merged.push(item);
+  });
+  return merged;
+}
+
+function saveState() {
+  localStorage.setItem("asset-platform-v18", JSON.stringify(state));
+}
+
+function loadAuth() {
+  const saved = localStorage.getItem("asset-platform-auth-v1");
+  if (saved) return JSON.parse(saved);
+  return {
+    currentUser: "",
+    users: [{ account: "demo", password: "123456", profile: { ...seed.user, account: "demo" } }],
+  };
+}
+
+function saveAuth() {
+  localStorage.setItem("asset-platform-auth-v1", JSON.stringify(auth));
+}
+
+function isAuthenticated() {
+  return Boolean(auth.currentUser);
+}
+
+function syncUserFromAuth() {
+  const user = auth.users.find((item) => item.account === auth.currentUser);
+  if (!user) return;
+  state.user = { ...state.user, ...user.profile, account: user.account };
+  filters.currency = state.user.currency;
+  saveState();
+}
+
+function saveProfileToAuth() {
+  const user = auth.users.find((item) => item.account === auth.currentUser);
+  if (!user) return;
+  user.profile = { ...state.user };
+  saveAuth();
+}
+
+function money(value, currency = filters.currency) {
+  return new Intl.NumberFormat("zh-CN", { style: "currency", currency, maximumFractionDigits: 0 }).format(value || 0);
+}
+
+function compactMoney(value, currency = filters.currency) {
+  return new Intl.NumberFormat("zh-CN", {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value || 0);
+}
+
+function percent(value) {
+  return `${((value || 0) * 100).toFixed(2)}%`;
+}
+
+function formatDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function startOfWeek(date) {
+  const day = date.getDay() || 7;
+  const result = new Date(date);
+  result.setDate(date.getDate() - day + 1);
+  return result;
+}
+
+function presetRange(preset) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const ranges = {
+    today: [now, now],
+    week: [startOfWeek(now), now],
+    month: [new Date(year, month, 1), now],
+    year: [new Date(year, 0, 1), now],
+    lastMonth: [new Date(year, month - 1, 1), new Date(year, month, 0)],
+    all: ["", ""],
+  };
+  return ranges[preset] || [filters.startDate ? new Date(filters.startDate) : "", filters.endDate ? new Date(filters.endDate) : ""];
+}
+
+function syncDateRangeFromPreset() {
+  if (filters.periodPreset === "custom") return;
+  const [start, end] = presetRange(filters.periodPreset);
+  filters.startDate = start ? formatDate(start) : "";
+  filters.endDate = end ? formatDate(end) : "";
+}
+
+function convert(amount, from, to = filters.currency) {
+  const cny = amount * (state.rates[from] || 1);
+  return cny / (state.rates[to] || 1);
+}
+
+function filteredRecords() {
+  const start = filters.startDate ? new Date(`${filters.startDate}T00:00:00`) : null;
+  const end = filters.endDate ? new Date(`${filters.endDate}T23:59:59`) : null;
+  return state.records.filter((r) => {
+    if (filters.account !== "all" && r.accountId !== filters.account) return false;
+    const d = new Date(r.date);
+    if (start && d < start) return false;
+    if (end && d > end) return false;
+    return true;
+  });
+}
+
+function compute() {
+  const accounts = state.accounts.filter((a) => a.enabled && (filters.account === "all" || a.id === filters.account));
+  const records = filteredRecords();
+  const totalAssets = accounts.reduce((sum, a) => sum + convert(a.balance, a.currency), 0);
+  const totalLiabilities = accounts.reduce((sum, a) => sum + convert(a.liability, a.currency), 0);
+  const income = records.filter((r) => r.type === "income").reduce((sum, r) => sum + convert(r.amount, r.currency), 0);
+  const expense = records.filter((r) => r.type === "expense").reduce((sum, r) => sum + convert(r.amount, r.currency), 0);
+  const laborIncome = sumCategory(records, "劳动收入", "income");
+  const lifeExpense = sumCategory(records, "生活消费", "expense");
+  const debtExpense = sumCategory(records, "偿债支出", "expense");
+  const otherExpense = sumCategory(records, "其他支出", "expense");
+  const investIncome = sumCategory(records, "理财收入", "income");
+  const investLoss = sumCategory(records, "理财亏损", "expense");
+  const debtStart = 560000 / (state.rates[filters.currency] || 1);
+  const debtChange = totalLiabilities - debtStart;
+  const laborNet = laborIncome - lifeExpense - debtExpense - otherExpense;
+  const investNet = investIncome - investLoss;
+  const debtContribution = -debtChange;
+  const annualGrowth = laborNet + investNet + debtContribution;
+  const initialAssets = 360000 / (state.rates[filters.currency] || 1);
+
+  return {
+    accounts,
+    records,
+    totalAssets,
+    totalLiabilities,
+    netAssets: totalAssets - totalLiabilities,
+    income,
+    expense,
+    balance: income - expense,
+    laborNet,
+    investNet,
+    debtContribution,
+    annualGrowth,
+    initialAssets,
+    laborRate: laborNet / initialAssets,
+    investRate: investNet / initialAssets,
+    debtRate: debtContribution / initialAssets,
+    totalRate: annualGrowth / initialAssets,
+    debtCost: debtExpense * 0.36,
+    avgDebtRate: debtExpense ? (debtExpense * 0.36) / ((debtStart + totalLiabilities) / 2) : 0,
+  };
+}
+
+function monthlySeries() {
+  const year = new Date().getFullYear();
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    label: `${year}年${index + 1}月`,
+    shortLabel: `${index + 1}月`,
+    income: 0,
+    expense: 0,
+    growth: 0,
+    yoy: 0,
+  }));
+  const lastYearBase = [18000, 22000, 26000, 21000, 28000, 32000, 30000, 36000, 34000, 39000, 42000, 46000];
+
+  state.records.forEach((record) => {
+    const date = new Date(record.date);
+    if (date.getFullYear() !== year || record.type === "transfer") return;
+    const item = months[date.getMonth()];
+    const value = convert(record.amount, record.currency);
+    if (record.type === "income") item.income += value;
+    if (record.type === "expense") item.expense += value;
+  });
+
+  months.forEach((item, index) => {
+    const liabilityDrop = index < 5 ? 8000 : 0;
+    item.growth = item.income - item.expense + liabilityDrop;
+    item.yoy = lastYearBase[index] ? (item.growth - lastYearBase[index]) / lastYearBase[index] : 0;
+  });
+
+  return months;
+}
+
+function dailyCalendarSeries() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const days = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const cells = Array.from({ length: firstDay }, () => null);
+
+  for (let day = 1; day <= days; day += 1) {
+    const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const records = state.records.filter((record) => record.date === key);
+    const income = records.filter((record) => record.type === "income").reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+    const expense = records.filter((record) => record.type === "expense").reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+    cells.push({ day, income, expense, growth: income - expense });
+  }
+
+  return cells;
+}
+
+function backtestModel() {
+  const principal = 100000;
+  const monthlyInvest = 3000;
+  const annualReturn = 0.072;
+  const maxDrawdown = 0.118;
+  const months = 36;
+  const monthlyRate = annualReturn / 12;
+  let value = principal;
+  const series = [];
+
+  for (let index = 1; index <= months; index += 1) {
+    value = value * (1 + monthlyRate) + monthlyInvest;
+    if (index === 18) value *= 1 - maxDrawdown;
+    series.push({ month: index, value });
+  }
+
+  const invested = principal + monthlyInvest * months;
+  const finalValue = series.at(-1).value;
+  return {
+    principal,
+    monthlyInvest,
+    annualReturn,
+    maxDrawdown,
+    months,
+    invested,
+    finalValue,
+    profit: finalValue - invested,
+    annualized: Math.pow(finalValue / invested, 12 / months) - 1,
+    winRate: 0.64,
+    series,
+  };
+}
+
+function sumCategory(records, category, type) {
+  return records.filter((r) => r.category === category && (!type || r.type === type)).reduce((sum, r) => sum + convert(r.amount, r.currency), 0);
+}
+
+function init() {
+  syncUserFromAuth();
+  syncDateRangeFromPreset();
+  document.body.classList.toggle("dark", state.user.theme === "dark");
+  renderNav();
+  renderFilters();
+  bindGlobalActions();
+  render();
+}
+
+function renderNav() {
+  const nav = document.querySelector("#moduleNav");
+  nav.innerHTML = modules.map(([id, name, icon]) => `<button data-module="${id}" class="${id === currentModule ? "active" : ""}"><span>${icon}</span>${name}</button>`).join("");
+}
+
+function renderUserEntry() {
+  const entry = document.querySelector("#userEntry");
+  if (!entry) return;
+  entry.innerHTML = state.user.avatar
+    ? `<img src="${state.user.avatar}" alt="头像" />`
+    : `<span>${state.user.name.slice(0, 1)}</span>`;
+  entry.title = isAuthenticated() ? "个人中心" : "登录 / 注册";
+}
+
+function renderFilters() {
+  const accountFilter = document.querySelector("#accountFilter");
+  accountFilter.innerHTML = `<option value="all">全部账户</option>${state.accounts.map((a) => `<option value="${a.id}">${a.name}</option>`).join("")}`;
+  document.querySelector("#assetClassFilter").innerHTML = `<option value="all">全部大类</option>${state.assetClasses.map((c) => `<option value="${c.id}">${c.name}</option>`).join("")}`;
+  document.querySelector("#currencyFilter").innerHTML = Object.keys(state.rates).map((c) => `<option value="${c}">${c}</option>`).join("");
+  accountFilter.value = filters.account;
+  document.querySelector("#periodPreset").value = filters.periodPreset;
+  document.querySelector("#startDateFilter").value = filters.startDate;
+  document.querySelector("#endDateFilter").value = filters.endDate;
+  document.querySelector("#startDateFilter").disabled = filters.periodPreset !== "custom";
+  document.querySelector("#endDateFilter").disabled = filters.periodPreset !== "custom";
+  document.querySelector("#assetClassFilter").value = filters.assetClass;
+  document.querySelector("#currencyFilter").value = filters.currency;
+
+}
+
+function bindGlobalActions() {
+  document.querySelector("#moduleNav").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-module]");
+    if (!button) return;
+    currentModule = button.dataset.module;
+    document.querySelector(".shell").scrollTop = 0;
+    render();
+  });
+  document.querySelector(".filters").addEventListener("change", () => {
+    filters = {
+      account: document.querySelector("#accountFilter").value,
+      periodPreset: document.querySelector("#periodPreset").value,
+      startDate: document.querySelector("#startDateFilter").value,
+      endDate: document.querySelector("#endDateFilter").value,
+      assetClass: document.querySelector("#assetClassFilter").value,
+      currency: document.querySelector("#currencyFilter").value,
+    };
+    syncDateRangeFromPreset();
+    state.user.currency = filters.currency;
+    saveState();
+    saveProfileToAuth();
+    render();
+  });
+  document.querySelector("#startDateFilter").addEventListener("input", () => {
+    document.querySelector("#periodPreset").value = "custom";
+  });
+  document.querySelector("#endDateFilter").addEventListener("input", () => {
+    document.querySelector("#periodPreset").value = "custom";
+  });
+  document.querySelector("#themeToggle").addEventListener("click", () => {
+    state.user.theme = state.user.theme === "dark" ? "light" : "dark";
+    document.body.classList.toggle("dark", state.user.theme === "dark");
+    saveState();
+    saveProfileToAuth();
+  });
+  document.querySelector("#screenToggle").addEventListener("click", () => document.documentElement.requestFullscreen?.());
+  document.querySelector("#userEntry").addEventListener("click", () => {
+    currentModule = "profile";
+    document.querySelector(".shell").scrollTop = 0;
+    render();
+  });
+  document.querySelector("#cancelRecord").addEventListener("click", () => document.querySelector("#recordDialog").close());
+  document.querySelector("#cancelDebt").addEventListener("click", () => document.querySelector("#debtDialog").close());
+  document.querySelector("#cancelAccount").addEventListener("click", () => document.querySelector("#accountDialog").close());
+  document.querySelector("#cancelRecordOption").addEventListener("click", () => document.querySelector("#recordOptionDialog").close());
+  document.querySelector("#recordForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const account = state.accounts.find((a) => a.id === data.accountId);
+    const category = String(data.category || "").trim();
+    if (!category) return;
+    saveCustomRecordCategory(category, data.type);
+    const tag = String(data.tag || "").trim();
+    saveRecordTag(category, tag);
+    const recorder = String(data.recorder || "").trim() || state.user.name || "本人";
+    saveRecorder(recorder);
+    const id = Number(data.recordId);
+    const existing = state.records.find((record) => record.id === id);
+    const createdDate = localDateString();
+    const payload = {
+      id: id || Date.now(),
+      type: data.type,
+      category,
+      sub: "自定义",
+      tag,
+      amount: Number(data.amount),
+      currency: account.currency,
+      accountId: data.accountId,
+      date: data.date,
+      recorder,
+      note: data.note || "手动记账",
+      createdAt: existing?.createdAt || createdDate,
+    };
+    const index = state.records.findIndex((record) => record.id === id);
+    if (index >= 0) {
+      state.records[index] = payload;
+    } else {
+      state.records.unshift(payload);
+    }
+    saveState();
+    document.querySelector("#recordDialog").close();
+    render();
+  });
+  document.querySelector("#debtForm").addEventListener("input", updateDebtPreview);
+  document.querySelector("#debtForm").addEventListener("change", updateDebtPreview);
+  document.querySelector("#debtForm").addEventListener("submit", handleDebtSubmit);
+  document.querySelector("#accountForm").addEventListener("submit", handleAccountSubmit);
+  document.querySelector("#recordOptionForm").addEventListener("submit", handleRecordOptionSubmit);
+  document.querySelector("#recordForm [name='type']").addEventListener("change", () => updateRecordCategoryOptions());
+  document.querySelector("#recordForm [name='category']").addEventListener("change", () => updateRecordTagOptions());
+  document.querySelector("#recordForm [name='recorder']").addEventListener("input", updateRecorderOptions);
+  document.querySelector("[data-action='add-category']").addEventListener("click", () => openRecordOptionDialog("category"));
+  document.querySelector("[data-action='add-tag']").addEventListener("click", () => openRecordOptionDialog("tag"));
+}
+
+function render() {
+  const app = document.querySelector("#app");
+  app.classList.toggle("auth-mode", !isAuthenticated());
+  renderNav();
+  renderUserEntry();
+  renderFilters();
+  if (!isAuthenticated()) {
+    document.querySelector(".filters").classList.add("is-hidden");
+    document.querySelector("#pageTitle").textContent = authMode === "login" ? "账号登录" : "账号注册";
+    document.querySelector("#view").innerHTML = authPage();
+    bindViewActions();
+    return;
+  }
+  document.querySelector(".filters").classList.toggle("is-hidden", ["overview", "profile", "records", "finance", "debts", "tools"].includes(currentModule));
+  const moduleName = currentModule === "profile" ? "个人中心" : modules.find(([id]) => id === currentModule)?.[1] || "资产总览";
+  document.querySelector("#pageTitle").textContent = moduleName;
+  const view = document.querySelector("#view");
+  const data = compute();
+  const renderers = { overview, records, finance, debts, analysis, accounts, classes: assetClasses, tools, strategies, profile };
+  view.innerHTML = renderers[currentModule](data);
+  bindViewActions();
+}
+
+function metric(label, value, hint = "") {
+  return `<article class="card metric"><span>${label}</span><strong>${value}</strong><p class="muted">${hint}</p></article>`;
+}
+
+function formatPlainNumber(value) {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value);
+}
+
+function formatCurrencyNumber(value) {
+  return `￥${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`;
+}
+
+function formatChartNumber(value) {
+  const sign = value < 0 ? "-" : "";
+  return `${sign}￥${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value))}`;
+}
+
+function overviewTotal(rows) {
+  return rows.reduce((sum, row) => sum + row.value, 0) || 1;
+}
+
+function overviewLegend(rows) {
+  return `<div class="overview-legend">${rows.map((row) => `<span><i style="--tone:${row.color}"></i>${row.name}</span>`).join("")}</div>`;
+}
+
+function pieSegments(rows) {
+  let offset = 0;
+  const total = overviewTotal(rows);
+  return rows.map((row) => {
+    const start = offset;
+    const end = offset + row.value / total * 100;
+    offset = end;
+    return `${row.color} ${start}% ${end}%`;
+  }).join(", ");
+}
+
+function overviewPieCard(title, rows) {
+  const safeRows = rows.length ? rows : [{ name: "暂无数据", value: 1, color: "#d9e0dc" }];
+  const total = overviewTotal(safeRows);
+  return `<section class="overview-card overview-chart-card">
+    <h2>${title}</h2>
+    ${overviewLegend(safeRows)}
+    <div class="overview-pie-wrap">
+      <div class="overview-pie" style="--segments:${pieSegments(safeRows)}"></div>
+      <div class="pie-labels">${safeRows.map((row) => `<span>${row.name}: ${row.value.toFixed(1)} (${(row.value / total * 100).toFixed(2)}%)</span>`).join("")}</div>
+    </div>
+  </section>`;
+}
+
+function overviewDonutCard(title, rows, centerValue, centerLabel) {
+  const safeRows = rows.length ? rows : [{ name: "暂无数据", value: 1, color: "#d9e0dc" }];
+  const total = overviewTotal(safeRows);
+  return `<section class="overview-card overview-chart-card">
+    <h2>${title}</h2>
+    ${overviewLegend(safeRows)}
+    <div class="overview-donut-wrap">
+      <div class="overview-donut" style="--segments:${pieSegments(safeRows)}"><strong>${centerValue}</strong><span>${centerLabel}</span></div>
+      <div class="pie-labels">${safeRows.map((row) => `<span>${row.name}: ${formatCurrencyNumber(row.value)} (${(row.value / total * 100).toFixed(2)}%)</span>`).join("")}</div>
+    </div>
+  </section>`;
+}
+
+function overviewBarCard(title, legend, rows, mode) {
+  const maxAbs = Math.max(...rows.map((row) => Math.abs(row.value)), 1);
+  return `<section class="overview-card overview-bar-card">
+    <h2>${title}</h2>
+    <div class="overview-legend"><span><i></i>${legend}</span></div>
+    <div class="overview-bars">
+      <div class="bar-axis">${[1, 0.75, 0.5, 0.25, 0].map((step) => `<span>${formatChartNumber(mode === "money" ? maxAbs * step : maxAbs * (step * 2 - 1))}</span>`).join("")}</div>
+      <div class="single-bar-area">${rows.map((row) => `<div class="single-bar ${row.value < 0 ? "negative" : ""}" style="--height:${Math.max(Math.abs(row.value) / maxAbs * 84, 6)}%"><b>${formatChartNumber(row.value)}</b></div>`).join("")}</div>
+      <div class="bar-labels">${rows.map((row) => `<span>${row.label}</span>`).join("")}</div>
+    </div>
+  </section>`;
+}
+
+function assetGrowthLineCard(rows) {
+  const width = 720;
+  const height = 320;
+  const padding = 48;
+  const values = rows.flatMap((row) => [row.original, row.current]);
+  const max = Math.max(...values, 1) * 1.12;
+  const point = (value, index) => {
+    const x = padding + (index / Math.max(rows.length - 1, 1)) * (width - padding * 2);
+    const y = height - padding - (value / max) * (height - padding * 2);
+    return [x, y];
+  };
+  const originalPoints = rows.map((row, index) => point(row.original, index).map((num) => num.toFixed(1)).join(",")).join(" ");
+  const currentPoints = rows.map((row, index) => point(row.current, index).map((num) => num.toFixed(1)).join(",")).join(" ");
+  return `<section class="overview-card asset-growth-card">
+    <h2>资产增长表</h2>
+    ${overviewLegend([{ name: "原有总资产", color: "#ff7f50" }, { name: "现有总资产", color: "#b9d765" }])}
+    <svg class="asset-growth-line" viewBox="0 0 ${width} ${height}" role="img" aria-label="资产增长表">
+      ${[0, 1, 2, 3, 4].map((line) => `<line x1="${padding}" y1="${padding + line * 52}" x2="${width - padding}" y2="${padding + line * 52}" />`).join("")}
+      <polyline class="original" points="${originalPoints}" />
+      <polyline class="current" points="${currentPoints}" />
+      ${rows.map((row, index) => {
+        const [ox, oy] = point(row.original, index);
+        const [cx, cy] = point(row.current, index);
+        return `<text class="original-text" x="${ox}" y="${oy - 8}">${row.original.toFixed(2)}</text><text class="current-text" x="${cx}" y="${cy - 8}">${formatCurrencyNumber(row.current)}</text><text class="axis-text" x="${ox}" y="${height - 12}">${row.date}</text>`;
+      }).join("")}
+    </svg>
+  </section>`;
+}
+
+function annualAssetChangeCard(rows) {
+  const maxAbs = Math.max(...rows.flatMap((row) => [Math.abs(row.original), Math.abs(row.current), Math.abs(row.growth)]), 1);
+  return `<section class="overview-card annual-change-card">
+    <h2>年均资产变化</h2>
+    ${overviewLegend([{ name: "原有总资产", color: "#ff7f50" }, { name: "现有总资产", color: "#b9d765" }, { name: "增长额", color: "#ffd24a" }])}
+    <div class="annual-bars">
+      ${rows.map((row) => `<div class="annual-group">
+        ${annualBar(row.original, maxAbs, "#ff7f50")}
+        ${annualBar(row.current, maxAbs, "#b9d765")}
+        ${annualBar(row.growth, maxAbs, "#ffd24a")}
+        <span>${row.year}</span>
+      </div>`).join("")}
+    </div>
+  </section>`;
+}
+
+function annualBar(value, maxAbs, color) {
+  return `<i class="${value < 0 ? "negative" : ""}" style="--height:${Math.max(Math.abs(value) / maxAbs * 82, 5)}%;--tone:${color}"><b>${value.toFixed(2)}</b></i>`;
+}
+
+function overview(data) {
+  const dashboard = overviewDashboardData(data);
+  return `
+    <div class="overview-dashboard">
+      <section class="overview-card asset-value">
+        <span>总资产价值</span>
+        <strong>${formatPlainNumber(dashboard.totalAssetValue)}</strong>
+      </section>
+      <section class="overview-card progress-goal">
+        <h2>进度目标</h2>
+        <div class="progress-ring" style="--progress:${Math.min(dashboard.progressPercent, 100)}%"><strong>${dashboard.progressPercent.toFixed(2)}%</strong></div>
+        <p><b>${formatCurrencyNumber(dashboard.totalAssetValue)}</b><span>|</span>${formatCurrencyNumber(dashboard.goalValue)}</p>
+      </section>
+      <div class="stat-stack">
+        <section class="overview-card mini-stat"><span>今年总收入</span><strong>${formatPlainNumber(dashboard.yearIncome)}</strong></section>
+        <section class="overview-card mini-stat"><span>今年净收入</span><strong>${formatPlainNumber(dashboard.yearNetIncome)}</strong></section>
+      </div>
+      <section class="overview-card year-spend"><span>今年总消费</span><strong>${formatPlainNumber(dashboard.yearSpend)}</strong></section>
+
+      ${overviewPieCard("三维增长贡献", dashboard.assetShare)}
+      ${overviewPieCard("正向收入贡献", dashboard.incomeShare)}
+      ${overviewDonutCard("劳动资产数据比", dashboard.laborShare, formatPlainNumber(dashboard.laborTotal), "总数")}
+
+      ${overviewBarCard("月均收益", "实际收益金额", [{ label: "2025/12/31", value: dashboard.monthIncome }], "money")}
+      ${overviewBarCard("月消费", "金额", [{ label: "2025/12/31", value: dashboard.monthSpend }], "signed")}
+      ${overviewBarCard("月结余", "剩余金额", [{ label: "2025/12/03", value: dashboard.monthBalance }], "signed")}
+      ${overviewBarCard("年收益", "实际收益金额", [{ label: "2025", value: dashboard.yearIncome }], "money")}
+      ${overviewBarCard("年消费", "金额", [{ label: "2025", value: dashboard.yearSpend }], "signed")}
+      ${overviewBarCard("年结余", "剩余金额", [{ label: "2025/12/03", value: dashboard.yearBalance }], "signed")}
+
+      ${assetGrowthLineCard(dashboard.assetGrowth)}
+      ${annualAssetChangeCard(dashboard.annualChange)}
+    </div>`;
+}
+
+function overviewDashboardData(data) {
+  const totalAssetValue = data.totalAssets;
+  const goalValue = Math.max(data.initialAssets * 2, totalAssetValue, 1);
+  const yearIncome = data.income;
+  const yearSpend = -data.expense;
+  const yearNetIncome = data.balance;
+  const monthIncome = yearIncome / 12;
+  const monthSpend = yearSpend / 12;
+  const monthBalance = yearNetIncome / 12;
+  const contributionRows = [
+    { name: "劳动净增值", value: Math.abs(data.laborNet), signed: data.laborNet, color: "#b9d765" },
+    { name: "理财净收益", value: Math.abs(data.investNet), signed: data.investNet, color: "#ff7f50" },
+    { name: "负债贡献", value: Math.abs(data.debtContribution), signed: data.debtContribution, color: "#ffc72c" },
+  ].filter((item) => item.value > 0);
+  const incomeShare = [
+    { name: "劳动收入", value: Math.max(data.laborNet, 0), color: "#b9d765" },
+    { name: "理财收入", value: Math.max(data.investNet, 0), color: "#ff7f50" },
+    { name: "负债改善", value: Math.max(data.debtContribution, 0), color: "#ffc72c" },
+  ].filter((item) => item.value > 0);
+  const laborShare = [
+    { name: "劳动净增值", value: Math.abs(data.laborNet), color: "#b9d765" },
+    { name: "生活/偿债消耗", value: Math.max(data.expense - Math.abs(data.investNet), 0), color: "#ff7f50" },
+  ].filter((item) => item.value > 0);
+  return {
+    totalAssetValue,
+    goalValue,
+    progressPercent: totalAssetValue / goalValue * 100,
+    yearIncome,
+    yearSpend,
+    yearNetIncome,
+    monthIncome,
+    monthSpend,
+    monthBalance,
+    yearBalance: yearNetIncome,
+    assetShare: contributionRows,
+    incomeShare,
+    laborShare,
+    laborTotal: laborShare.reduce((sum, item) => sum + item.value, 0),
+    assetGrowth: [
+      { date: "期初", original: data.initialAssets, current: data.initialAssets },
+      { date: "当前", original: data.initialAssets, current: data.initialAssets + data.annualGrowth },
+    ],
+    annualChange: [
+      { year: "期初", original: data.initialAssets, current: data.initialAssets, growth: 0 },
+      { year: "当前", original: data.initialAssets, current: data.initialAssets + data.annualGrowth, growth: data.annualGrowth },
+    ],
+    liveNetAssets: data.netAssets,
+  };
+}
+
+function records(data) {
+  const period = ledgerPeriodRange(ledgerPeriod);
+  const rows = data.records.filter((record) => recordInRange(record, period) && !isFinanceRecord(record));
+  const latestRecord = [...rows].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const expenseRecords = rows.filter((record) => record.type === "expense");
+  const incomeRecords = rows.filter((record) => record.type === "income");
+  const dailyRows = monthlyLedgerRows(rows, period);
+  const yoyRows = ledgerYoyRows(period);
+  const expenseTotal = expenseRecords.reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+  const incomeTotal = incomeRecords.reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+  const balance = incomeTotal - expenseTotal;
+  return `
+    <div class="ledger-web">
+      <section class="ledger-filter-row">
+        <div class="ledger-periods">
+          ${[
+            ["month", "本月"],
+            ["lastMonth", "上月"],
+            ["quarter", "本季"],
+            ["year", "全年"],
+            ["ytd", "年初至今"],
+            ["custom", "自定义"],
+          ].map(([id, label]) => `<button data-action="ledger-period" data-period="${id}" class="${ledgerPeriod === id ? "active" : ""}">${label}</button>`).join("")}
+        </div>
+        <div class="ledger-custom-range ${ledgerPeriod === "custom" ? "active" : ""}">
+          <input id="ledgerStartDate" type="date" value="${filters.startDate}" />
+          <input id="ledgerEndDate" type="date" value="${filters.endDate}" />
+        </div>
+      </section>
+
+      <section class="ledger-kpi-panel">
+        <div class="ledger-kpi-grid simple-kpis">
+          ${ledgerKpi(`${period.metricLabel}支出`, expenseTotal, "全部支出合计", "expense")}
+          ${ledgerKpi(`${period.metricLabel}收入`, incomeTotal, "全部收入合计", "income")}
+          ${ledgerKpi(`${period.metricLabel}结余`, balance, "收入 - 支出", balance >= 0 ? "income" : "expense")}
+        </div>
+      </section>
+
+      <section class="ledger-web-card table-card record-list-card">
+        <div class="ledger-web-title">
+          <h3>记账明细</h3>
+          <div class="ledger-panel-actions inline">
+            <button class="primary" data-action="new-record">新增</button>
+          </div>
+        </div>
+        ${ledgerRecordTable(rows)}
+      </section>
+
+      <section class="ledger-web-card trend-card">
+        <div class="ledger-web-title">
+          <h3>收支趋势统计</h3>
+          <div class="segmented">
+            ${[
+              ["expense", "支出"],
+              ["income", "收入"],
+              ["balance", "结余"],
+            ].map(([id, label]) => `<button data-action="ledger-trend" data-mode="${id}" class="${ledgerTrendMode === id ? "active" : ""}">${label}</button>`).join("")}
+          </div>
+        </div>
+        ${ledgerTrendChart(dailyRows, ledgerTrendMode)}
+      </section>
+
+      <section class="ledger-web-card yoy-card">
+        <div class="ledger-web-title"><h3>同比分析</h3><span>${period.label} / 去年同期</span></div>
+        <div class="yoy-list">${yoyRows.map(ledgerYoyRow).join("")}</div>
+      </section>
+    </div>`;
+}
+
+function finance(data) {
+  const period = ledgerPeriodRange(ledgerPeriod);
+  const rows = data.records.filter((record) => recordInRange(record, period) && isFinanceRecord(record));
+  const incomeRecords = rows.filter((record) => record.type === "income");
+  const lossRecords = rows.filter((record) => record.type === "expense");
+  const dailyRows = monthlyLedgerRows(rows, period);
+  const incomeTotal = incomeRecords.reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+  const lossTotal = lossRecords.reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+  const netIncome = incomeTotal - lossTotal;
+  const categoryRows = groupRecordRows(rows, (record) => record.category, ["#57b7e6", "#f07a55", "#24a381", "#d95363"]);
+  return `
+    <div class="ledger-web">
+      <section class="ledger-web-hero">
+        <div>
+          <p class="eyebrow">理财模块</p>
+          <h2>${period.label}理财表现</h2>
+          <p class="muted">理财收入、理财亏损和净收益独立统计，不再混入收支分析。</p>
+        </div>
+        <div class="ledger-web-actions">
+          <div class="ledger-periods">
+            ${[
+              ["month", "本月"],
+              ["lastMonth", "上月"],
+              ["quarter", "本季"],
+              ["year", "全年"],
+              ["ytd", "年初至今"],
+              ["custom", "自定义"],
+            ].map(([id, label]) => `<button data-action="ledger-period" data-period="${id}" class="${ledgerPeriod === id ? "active" : ""}">${label}</button>`).join("")}
+          </div>
+          <div class="ledger-custom-range ${ledgerPeriod === "custom" ? "active" : ""}">
+            <input id="ledgerStartDate" type="date" value="${filters.startDate}" />
+            <input id="ledgerEndDate" type="date" value="${filters.endDate}" />
+          </div>
+          <button class="primary" data-action="new-record">新增流水</button>
+        </div>
+      </section>
+
+      <section class="ledger-kpi-grid simple-kpis">
+        ${ledgerKpi(`${period.metricLabel}理财收入`, incomeTotal, "理财收益合计", "income")}
+        ${ledgerKpi(`${period.metricLabel}理财亏损`, lossTotal, "投资亏损合计", "expense")}
+        ${ledgerKpi(`${period.metricLabel}理财净收益`, netIncome, "收入 - 亏损", netIncome >= 0 ? "income" : "expense")}
+      </section>
+
+      <section class="ledger-web-card trend-card">
+        <div class="ledger-web-title">
+          <h3>理财趋势统计</h3>
+          <div class="segmented">
+            ${[
+              ["income", "收入"],
+              ["expense", "亏损"],
+              ["balance", "净收益"],
+            ].map(([id, label]) => `<button data-action="ledger-trend" data-mode="${id}" class="${ledgerTrendMode === id ? "active" : ""}">${label}</button>`).join("")}
+          </div>
+        </div>
+        ${ledgerTrendChart(dailyRows, ledgerTrendMode, { expense: "亏损", income: "收入", balance: "净收益" })}
+      </section>
+
+      <section class="ledger-web-card donut-card">
+        <div class="ledger-web-title"><h3>理财构成</h3><span>收入 / 亏损</span></div>
+        <div class="ledger-donut-layout">
+          ${ledgerDonut(categoryRows, "理财")}
+          <div class="donut-legend">${categoryRows.map((item) => `<span><i style="--tone:${item.color}"></i>${item.name} ${percent(item.share)}</span>`).join("") || `<span>暂无理财数据</span>`}</div>
+        </div>
+      </section>
+
+      <section class="ledger-web-card category-card">
+        <div class="ledger-web-title"><h3>理财明细</h3><span>${rows.length} 笔</span></div>
+        ${recordsTable(rows)}
+      </section>
+    </div>`;
+}
+
+function debts() {
+  const payable = state.debts.filter((item) => item.category === "payable");
+  const receivable = state.debts.filter((item) => item.category === "receivable");
+  const payableTotal = payable.reduce((sum, item) => sum + debtPlan(item).totalAmount, 0);
+  const receivableTotal = receivable.reduce((sum, item) => sum + debtPlan(item).totalAmount, 0);
+  return `<div class="debt-page">
+    <section class="debt-hero">
+      <div>
+        <p class="eyebrow">债务模块</p>
+        <h2>应付借入与应收借出管理</h2>
+        <p class="muted">记录借入、借出、利息、附件和还款日期，按还款方式自动计算。</p>
+      </div>
+      <button class="primary" data-action="new-debt">新增债务</button>
+    </section>
+    <section class="ledger-kpi-grid simple-kpis">
+      ${ledgerKpi("应付/借入", payableTotal, `${payable.length} 笔待管理`, "expense")}
+      ${ledgerKpi("应收款/借出", receivableTotal, `${receivable.length} 笔待回收`, "income")}
+      ${ledgerKpi("净债务", payableTotal - receivableTotal, "应付 - 应收", payableTotal >= receivableTotal ? "expense" : "income")}
+    </section>
+    <div class="debt-columns">
+      ${debtGroup("应付 / 借入", payable, "payable")}
+      ${debtGroup("应收款 / 借出", receivable, "receivable")}
+    </div>
+  </div>`;
+}
+
+function debtGroup(title, rows, tone) {
+  return `<section class="debt-group ${tone}">
+    <div class="ledger-web-title"><h3>${title}</h3><span>${rows.length} 笔</span></div>
+    <div class="debt-list">${rows.map(debtCard).join("") || `<p class="muted">暂无记录，点击新增债务添加。</p>`}</div>
+  </section>`;
+}
+
+function debtCard(item) {
+  const plan = debtPlan(item);
+  return `<article class="debt-card">
+    <div>
+      <strong>${item.name}</strong>
+      <span>${item.type} · ${repaymentMethodLabel(item.repaymentMethod)}</span>
+    </div>
+    <b class="${item.category === "payable" ? "expense" : "income"}">${money(plan.totalAmount)}</b>
+    ${recordsRows([
+      ["本金", money(item.principal), "年利率", `${Number(item.annualRate).toFixed(2)}%`],
+      ["总利息", money(plan.totalInterest), "期数", `${plan.months} 期`],
+      ["每期金额", money(plan.monthlyPayment), "还款日", item.dueDate],
+      ["附件", item.attachment || "无", "备注", item.note || "无"],
+    ])}
+  </article>`;
+}
+
+function debtPlan(item) {
+  const principal = Number(item.principal) || 0;
+  const annualRate = Number(item.annualRate) || 0;
+  const months = Math.max(monthsBetween(item.startDate, item.dueDate), 1);
+  const monthlyRate = annualRate / 100 / 12;
+  if (item.repaymentMethod === "equalPrincipalInterest" && monthlyRate > 0) {
+    const monthlyPayment = principal * monthlyRate * ((1 + monthlyRate) ** months) / (((1 + monthlyRate) ** months) - 1);
+    const totalAmount = monthlyPayment * months;
+    return { months, monthlyPayment, totalAmount, totalInterest: totalAmount - principal };
+  }
+  const totalInterest = principal * annualRate / 100 / 12 * months;
+  const totalAmount = principal + totalInterest;
+  return { months, monthlyPayment: totalAmount / months, totalAmount, totalInterest };
+}
+
+function monthsBetween(startDate, endDate) {
+  const start = startDate ? new Date(`${startDate}T00:00:00`) : new Date();
+  const end = endDate ? new Date(`${endDate}T00:00:00`) : start;
+  const months = (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth();
+  return months + (end.getDate() > start.getDate() ? 1 : 0);
+}
+
+function repaymentMethodLabel(method) {
+  return ({ equalPrincipalInterest: "等额本息", equalPrincipalEqualInterest: "等本等息" })[method] || method;
+}
+
+function ledgerKpi(label, value, hint, tone) {
+  return `<article class="ledger-kpi ${tone}">
+    <span>${label}</span>
+    <strong>${money(value)}</strong>
+    <p>${hint}</p>
+  </article>`;
+}
+
+function ledgerPeriodRange(period) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const ranges = {
+    month: { label: "本月", metricLabel: "本月", start: new Date(year, month, 1), end: new Date(year, month + 1, 0), calendarDate: now },
+    lastMonth: { label: "上月", metricLabel: "上月", start: new Date(year, month - 1, 1), end: new Date(year, month, 0), calendarDate: new Date(year, month - 1, 1) },
+    quarter: { label: "本季", metricLabel: "本季", start: new Date(year, Math.floor(month / 3) * 3, 1), end: new Date(year, Math.floor(month / 3) * 3 + 3, 0), calendarDate: now },
+    year: { label: "全年", metricLabel: "全年", start: new Date(year, 0, 1), end: new Date(year, 11, 31), calendarDate: now },
+    ytd: { label: "年初至今", metricLabel: "年初至今", start: new Date(year, 0, 1), end: now, calendarDate: now },
+    custom: {
+      label: "自定义",
+      metricLabel: "自定义",
+      start: filters.startDate ? new Date(`${filters.startDate}T00:00:00`) : new Date(year, month, 1),
+      end: filters.endDate ? new Date(`${filters.endDate}T23:59:59`) : new Date(year, month + 1, 0),
+      calendarDate: filters.startDate ? new Date(`${filters.startDate}T00:00:00`) : now,
+    },
+  };
+  return ranges[period] || ranges.month;
+}
+
+function recordInRange(record, range) {
+  const date = new Date(`${record.date}T00:00:00`);
+  return date >= range.start && date <= range.end;
+}
+
+function isFinanceRecord(record) {
+  return ["理财收入", "理财亏损"].includes(record.category);
+}
+
+function ledgerSummaryItem(label, value) {
+  return `<div><span>${label}</span><strong class="${value < 0 ? "negative" : ""}">${money(value)}</strong></div>`;
+}
+
+function sumRecordCategory(records, category) {
+  return records.filter((record) => record.category === category).reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+}
+
+function sumRecordCategories(records, categories) {
+  return records.filter((record) => categories.includes(record.category)).reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+}
+
+function expenseBreakdown(records) {
+  return groupRecordRows(records, (record) => record.category, ["#2fb9b1", "#f07a55", "#f0c94e", "#78c6e7", "#8bd17c", "#c890e8", "#ef6f96", "#9aa7b2"]);
+}
+
+function incomeSourceBreakdown(records) {
+  const rows = [
+    { name: "劳动收入", value: sumRecordCategory(records, "劳动收入"), count: records.filter((record) => record.category === "劳动收入").length, color: "#24a381" },
+    { name: "资产收入", value: records.filter((record) => record.category !== "劳动收入").reduce((sum, record) => sum + convert(record.amount, record.currency), 0), count: records.filter((record) => record.category !== "劳动收入").length, color: "#57b7e6" },
+  ].filter((item) => item.value > 0);
+  const total = rows.reduce((sum, item) => sum + item.value, 0) || 1;
+  return rows.map((item) => ({ ...item, share: item.value / total }));
+}
+
+function expenseRankBreakdown(records) {
+  const rows = [
+    { name: "生活消费", value: sumRecordCategory(records, "生活消费"), count: records.filter((record) => record.category === "生活消费").length, color: "#ef6f96" },
+  ].filter((item) => item.value > 0);
+  const total = rows.reduce((sum, item) => sum + item.value, 0) || 1;
+  return rows.sort((a, b) => b.value - a.value).map((item) => ({ ...item, share: item.value / total }));
+}
+
+function ledgerYoyRows(period) {
+  const current = ledgerPeriodTotals(period);
+  const lastYear = ledgerPeriodTotals(previousYearRange(period));
+  return [
+    { label: "支出", current: current.expense, previous: lastYear.expense, tone: "expense" },
+    { label: "收入", current: current.income, previous: lastYear.income, tone: "income" },
+    { label: "结余", current: current.balance, previous: lastYear.balance, tone: current.balance >= 0 ? "income" : "expense" },
+  ].map((row) => ({ ...row, change: row.previous ? (row.current - row.previous) / Math.abs(row.previous) : null }));
+}
+
+function ledgerPeriodTotals(period) {
+  const records = state.records.filter((record) => {
+    if (filters.account !== "all" && record.accountId !== filters.account) return false;
+    return recordInRange(record, period) && !isFinanceRecord(record);
+  });
+  const income = records.filter((record) => record.type === "income").reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+  const expense = records.filter((record) => record.type === "expense").reduce((sum, record) => sum + convert(record.amount, record.currency), 0);
+  return { income, expense, balance: income - expense };
+}
+
+function previousYearRange(period) {
+  return {
+    ...period,
+    label: `去年${period.label}`,
+    start: shiftYear(period.start, -1),
+    end: shiftYear(period.end, -1),
+  };
+}
+
+function shiftYear(date, offset) {
+  const shifted = new Date(date);
+  shifted.setFullYear(shifted.getFullYear() + offset);
+  return shifted;
+}
+
+function ledgerYoyRow(row) {
+  const hasPrevious = row.change !== null;
+  const positive = hasPrevious && row.change >= 0;
+  return `<article class="yoy-row">
+    <span>${row.label}</span>
+    <strong class="${row.tone}">${money(row.current)}</strong>
+    <small>去年同期 ${money(row.previous)}</small>
+    <b class="${!hasPrevious ? "neutral" : positive ? "income" : "expense"}">${hasPrevious ? `${positive ? "+" : ""}${percent(row.change)}` : "暂无去年数据"}</b>
+  </article>`;
+}
+
+function tagBreakdown(records) {
+  return groupRecordRows(records, (record) => record.sub || record.note || "未标记", ["#24b8b1", "#f18a4d", "#88c5f1", "#f2cf58", "#9bd67d", "#e98da8"]);
+}
+
+function groupRecordRows(records, getName, colors) {
+  const total = records.reduce((sum, record) => sum + convert(record.amount, record.currency), 0) || 1;
+  const map = new Map();
+  records.forEach((record) => {
+    const name = getName(record);
+    const item = map.get(name) || { name, value: 0, count: 0 };
+    item.value += convert(record.amount, record.currency);
+    item.count += 1;
+    map.set(name, item);
+  });
+  return Array.from(map.values()).sort((a, b) => b.value - a.value).map((item, index) => ({
+    ...item,
+    share: item.value / total,
+    color: colors[index % colors.length],
+  }));
+}
+
+function monthlyLedgerRows(records, period) {
+  const map = new Map();
+  eachMonthInRange(period).forEach((date) => {
+    const label = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    map.set(label, { label, monthLabel: `${date.getFullYear()}年${date.getMonth() + 1}月`, income: 0, expense: 0 });
+  });
+  records.forEach((record) => {
+    const date = new Date(`${record.date}T00:00:00`);
+    const label = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const item = map.get(label) || { label, monthLabel: `${date.getFullYear()}年${date.getMonth() + 1}月`, income: 0, expense: 0 };
+    const value = convert(record.amount, record.currency);
+    if (record.type === "income") item.income += value;
+    if (record.type === "expense") item.expense += value;
+    map.set(label, item);
+  });
+  return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label)).map((item) => ({ ...item, balance: item.income - item.expense }));
+}
+
+function eachMonthInRange(period) {
+  const todayDate = new Date();
+  const end = period.end > todayDate ? todayDate : period.end;
+  const months = [];
+  let cursor = new Date(period.start.getFullYear(), period.start.getMonth(), 1);
+  const last = new Date(end.getFullYear(), end.getMonth(), 1);
+  while (cursor <= last) {
+    months.push(new Date(cursor));
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+  }
+  return months;
+}
+
+function expenseBarChart(rows) {
+  const ordered = [...rows].sort((a, b) => a.label.localeCompare(b.label));
+  const max = Math.max(...ordered.map((row) => row.expense), 1);
+  return `<div class="ledger-bars">
+    ${ordered.map((row) => `<div><i style="--height:${Math.max(row.expense / max * 100, 4)}%"></i><span>${Number(row.label.slice(3))}</span></div>`).join("")}
+  </div>`;
+}
+
+function ledgerTrendChart(rows, mode, labels = { expense: "支出", income: "收入", balance: "结余" }) {
+  const ordered = [...rows].sort((a, b) => a.label.localeCompare(b.label));
+  const valueOf = (row) => mode === "income" ? row.income : mode === "balance" ? row.balance : row.expense;
+  if (!ordered.length) return `<div class="empty-summary"><span>∅</span><p>当前周期暂无${labels[mode]}数据</p></div>`;
+  const max = Math.max(...ordered.map((row) => Math.abs(valueOf(row))), 1);
+  const ticks = [max, max * 0.75, max * 0.5, max * 0.25, 0];
+  return `<div class="trend-chart-grid">
+    <div class="trend-axis" aria-hidden="true">
+      ${ticks.map((tick) => `<span>${compactMoney(tick)}</span>`).join("")}
+    </div>
+    <div class="ledger-bars trend-bars">
+      ${ordered.map((row) => {
+        const value = valueOf(row);
+        const tone = value === 0 ? `${mode} zero` : value >= 0 ? mode : "expense";
+        const height = value === 0 ? 0 : Math.max(Math.abs(value) / max * 100, 4);
+        return `<div title="${row.monthLabel} ${row.label} ${labels[mode]} ${money(value)}">
+          <i class="${tone}" style="--height:${height}%"><b>${money(value)}</b></i>
+          <span>${row.monthLabel}</span>
+        </div>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+
+function assetTrendChart(rows, netAssets) {
+  const ordered = [...rows].sort((a, b) => a.label.localeCompare(b.label));
+  const values = ordered.reduce((list, row, index) => {
+    const previous = list[index - 1] ?? netAssets - ordered.reduce((sum, item) => sum + item.balance, 0);
+    list.push(previous + row.balance);
+    return list;
+  }, []);
+  const width = 360;
+  const height = 120;
+  const min = Math.min(...values, netAssets - 1);
+  const max = Math.max(...values, netAssets + 1);
+  const points = values.map((value, index) => {
+    const x = 12 + (index / Math.max(values.length - 1, 1)) * (width - 24);
+    const y = height - 18 - ((value - min) / Math.max(max - min, 1)) * (height - 36);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  return `<svg class="ledger-line" viewBox="0 0 ${width} ${height}" role="img" aria-label="资产走势">
+    <polyline points="${points}" />
+  </svg>`;
+}
+
+function ledgerDonut(rows, label) {
+  let offset = 0;
+  const segments = rows.length ? rows.map((row) => {
+    const start = offset;
+    const end = offset + row.share * 100;
+    offset = end;
+    return `${row.color} ${start}% ${end}%`;
+  }).join(", ") : "#d9e0dc 0% 100%";
+  return `<div class="ledger-donut" style="--segments:${segments}"><span>${label}</span></div>`;
+}
+
+function ledgerCategoryRow(item, total) {
+  return `<article class="category-row">
+    <div class="category-icon" style="--tone:${item.color}">${item.name.slice(0, 1)}</div>
+    <div>
+      <div><strong>${item.name}</strong><span>${percent(item.share)}</span></div>
+      <small>${item.count}笔 · 日均 ${money(item.value / Math.max(item.count, 1))}</small>
+      <i style="--width:${Math.max(item.value / Math.max(total, 1) * 100, 4)}%"></i>
+    </div>
+    <b>${money(-item.value)}</b>
+  </article>`;
+}
+
+function analysis(data) {
+  const total = Math.abs(data.laborNet) + Math.abs(data.investNet) + Math.abs(data.debtContribution) || 1;
+  return `
+    <div class="grid cols-4">
+      ${metric("年度净资产增值", money(data.annualGrowth), "劳动 + 理财 + 负债贡献")}
+      ${metric("整体年度收益率", percent(data.totalRate), "净增值 / 期初总资产")}
+      ${metric("负债年化成本额", money(data.debtCost), "年度真实利息估算")}
+      ${metric("负债平均年化利率", percent(data.avgDebtRate), "成本额 / 日均负债余额")}
+    </div>
+    <div class="grid cols-2">
+      ${donutCard("三维资产增长贡献", ["劳动模块", "理财模块", "负债模块"], [Math.abs(data.laborNet) / total * 100, Math.abs(data.investNet) / total * 100, Math.abs(data.debtContribution) / total * 100])}
+      <section class="card">
+        <div class="section-title"><h2>三维归因明细</h2><span class="badge">核心算法</span></div>
+        ${recordsRows([
+          ["劳动净增值", money(data.laborNet), percent(data.laborRate)],
+          ["理财净收益", money(data.investNet), percent(data.investRate)],
+          ["负债净资产贡献", money(data.debtContribution), percent(data.debtRate)],
+          ["简单年化收益率", percent(data.totalRate / 145 * 365), "按持有天数折算"],
+        ])}
+      </section>
+    </div>
+    ${barCard("历年对比折线替代表", [["2023", 42000, 90000], ["2024", 68000, 90000], ["2025", 76000, 90000], ["2026", data.annualGrowth, 90000]])}`;
+}
+
+function accounts() {
+  return `<section class="card">
+    <div class="section-title">
+      <h2>多账户 + 多币种</h2>
+      <div class="section-actions">
+        <span class="badge">原始流水永远保留原币种</span>
+        <button class="primary" data-action="new-account">新增</button>
+      </div>
+    </div>
+    <table class="table"><thead><tr><th>账户</th><th>所有人</th><th>币种</th><th>类型</th><th>余额</th><th>负债</th><th>操作</th></tr></thead>
+    <tbody>${state.accounts.map((a) => `<tr>
+      <td>${a.name}</td>
+      <td>${a.owner}</td>
+      <td>${a.currency}</td>
+      <td>${a.type}</td>
+      <td>${money(convert(a.balance, a.currency))}</td>
+      <td>${money(convert(a.liability, a.currency))}</td>
+      <td class="table-actions">
+        <button data-action="edit-account" data-id="${a.id}">编辑</button>
+        <button data-action="delete-account" data-id="${a.id}">删除</button>
+      </td>
+    </tr>`).join("")}</tbody></table>
+  </section>`;
+}
+
+function assetClasses() {
+  return `<section>
+    <div class="section-title"><h2>资产大类分类管理</h2><span class="badge">一级与二级均可自定义</span></div>
+    <div class="grid cols-4">${state.assetClasses.map((c) => `<article class="card asset-class-card">
+      <div class="section-title"><h3>${c.name}</h3><span class="badge">${c.visible ? "参与总览" : "已隐藏"}</span></div>
+      <p class="muted">${c.children.join(" / ")}</p>
+      ${recordsRows([
+        ["当前价值", money(c.value)],
+        ["期初价值", money(c.openingValue)],
+        ["目标价值", money(c.targetValue)],
+        ["年度收益", money(c.income)],
+        ["年度支出", money(c.expense)],
+      ])}
+      <button data-action="toggle-class" data-id="${c.id}">${c.visible ? "隐藏" : "显示"}</button>
+    </article>`).join("")}</div>
+  </section>`;
+}
+
+function tools() {
+  return portfolioBacktestPage(backtestModel());
+}
+
+function portfolioBacktestPage(model) {
+  const funds = [
+    ["天弘中证银行ETF联接C", "20%"],
+    ["天弘纳斯达克100指数发起(QDII)C", "30%"],
+    ["博时标普500ETF联接C", "30%"],
+    ["国泰黄金ETF联接C", "20%"],
+  ];
+  return `<div class="portfolio-phone">
+    <section class="portfolio-hero">
+      <div class="portfolio-topline"><button>‹</button><button>•••</button></div>
+      <div class="hero-orbit"><i></i></div>
+      <h2>组合<span>回</span>测</h2>
+      <p>回测基金组合历史业绩 <b>使用指南</b> ›</p>
+    </section>
+
+    <section class="portfolio-section mine">
+      <div class="portfolio-tab">◴ 我的组合回测</div>
+      <div class="portfolio-card my-backtest">
+        <div>
+          <h3>海哥组合 <span>查看详情 ›</span></h3>
+          <p>回测时间&nbsp;&nbsp;2024.11.26-2026.01.27</p>
+          <p>收益率 <strong>22.95%</strong></p>
+        </div>
+        <button>管理</button>
+      </div>
+    </section>
+
+    <section class="portfolio-section recommend">
+      <div class="portfolio-tab">◴ 推荐组合回测</div>
+      <div class="portfolio-card">
+        <h3>组合配置</h3>
+        <p class="recommend-title"><b>推荐</b>A股+美股+黄金，历史多年涨势领先</p>
+        <div class="fund-list">${funds.map(([name, ratio]) => `<div><span>${name}</span><i></i><strong>${ratio}</strong></div>`).join("")}</div>
+        <div class="portfolio-metrics">
+          <span class="hot">● 组合: <b>34.78%</b></span>
+          <span>累计收益 <b>3478</b></span>
+          <span>● 沪深300: <b class="green">-18.72%</b>⌄</span>
+          <span class="green-dot">● 最大回撤: <b>7.95%</b></span>
+        </div>
+        ${portfolioLineChart(model)}
+      </div>
+    </section>
+
+    <section class="portfolio-action-bar">
+      <p>开始创建组合回测，挑选你的回测基金吧</p>
+      <div>
+        <button>导入已有持仓</button>
+        <button class="primary">添加基金</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function portfolioLineChart(model) {
+  const width = 360;
+  const height = 210;
+  const padding = 32;
+  const values = model.series.map((item, index) => 0.06 + index / Math.max(model.series.length - 1, 1) * 0.28 + Math.sin(index * 0.7) * 0.025);
+  const max = 0.5;
+  const points = values.map((value, index) => {
+    const x = padding + (index / Math.max(values.length - 1, 1)) * (width - padding * 2);
+    const y = height - padding - (value / max) * (height - padding * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  return `<div class="portfolio-chart">
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="组合回测收益曲线">
+      <defs>
+        <linearGradient id="portfolioFill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#fb6b45" stop-opacity="0.34" />
+          <stop offset="1" stop-color="#fb6b45" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <line x1="${padding}" y1="40" x2="${width - padding}" y2="40" />
+      <line x1="${padding}" y1="104" x2="${width - padding}" y2="104" />
+      <line x1="${padding}" y1="168" x2="${width - padding}" y2="168" />
+      <text x="6" y="44">50.00%</text>
+      <text x="6" y="108">30.00%</text>
+      <text x="6" y="172">10.00%</text>
+      <polygon points="${padding},${height - padding} ${points} ${width - padding},${height - padding}" />
+      <polyline points="${points}" />
+      <rect class="rebalance" x="${padding}" y="52" width="8" height="116" rx="3" />
+      <text class="rebalance-text" x="${padding + 8}" y="66">调仓</text>
+      <text class="peak" x="${width - 92}" y="84">36.43%</text>
+    </svg>
+  </div>`;
+}
+
+function strategies() {
+  return `<section>
+    <div class="section-title"><h2>1-9 套理财业务策略</h2><span class="badge">同一时间仅一套主方案</span></div>
+    <div class="strategy-list">${state.strategies.map((s) => `<article class="card strategy ${s.active ? "active" : ""}">
+      <div class="section-title"><h3>${s.name}</h3><span class="badge">${s.active ? "启用" : "归档"}</span></div>
+      <p class="muted">${s.target} · 风控：${s.risk}</p>
+      ${recordsRows([["年度收益目标", `${s.annualReturn.toFixed(1)}%`], ["最大负债比例", `${s.debtLimit}%`], ["配置比例", s.allocation.join(" / ")]])}
+      <button data-action="activate-strategy" data-id="${s.id}">设为主方案</button>
+    </article>`).join("")}</div>
+  </section>`;
+}
+
+function authPage() {
+  const isLogin = authMode === "login";
+  return `<section class="auth-panel">
+    <div class="auth-card">
+      <div class="section-title">
+        <h2>${isLogin ? "登录账号" : "注册账号"}</h2>
+        <span class="badge">${isLogin ? "欢迎回来" : "创建本地账号"}</span>
+      </div>
+      <div class="auth-tabs">
+        <button class="${isLogin ? "active" : ""}" data-action="auth-mode" data-mode="login">登录</button>
+        <button class="${!isLogin ? "active" : ""}" data-action="auth-mode" data-mode="register">注册</button>
+      </div>
+      <form id="authForm" class="profile-form" autocomplete="on">
+        <label>账号
+          <input name="account" autocomplete="username" required placeholder="手机号、邮箱或用户名" />
+        </label>
+        ${isLogin ? "" : `<label>昵称
+          <input name="name" required placeholder="用于个人中心展示" />
+        </label>`}
+        ${isLogin ? "" : `<label>手机
+          <input name="phone" inputmode="tel" autocomplete="tel" required placeholder="请输入手机号" />
+        </label>`}
+        ${isLogin ? "" : `<label>邮箱
+          <input name="email" type="email" autocomplete="email" placeholder="用于找回和通知" />
+        </label>`}
+        <label>密码
+          <input name="password" type="password" autocomplete="${isLogin ? "current-password" : "new-password"}" required minlength="6" placeholder="至少 6 位" />
+        </label>
+        ${isLogin ? "" : `<label>默认汇总币种
+          <select name="currency">${currencyOptions(state.user.currency)}</select>
+        </label>`}
+        <p id="authMessage" class="form-message" role="status"></p>
+        <button class="primary" type="submit">${isLogin ? "登录" : "注册并登录"}</button>
+      </form>
+    </div>
+  </section>`;
+}
+
+function currencyOptions(selected) {
+  return Object.keys(state.rates).map((currency) => `<option value="${currency}" ${currency === selected ? "selected" : ""}>${currency}</option>`).join("");
+}
+
+function statusOptions(selected) {
+  return ["已开启", "已关闭"].map((item) => `<option ${item === selected ? "selected" : ""}>${item}</option>`).join("");
+}
+
+function escapeAttr(value = "") {
+  return String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+}
+
+function localDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dateOnly(value = "") {
+  const text = String(value || "").trim();
+  const match = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!match) return text;
+  return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+}
+
+function profile() {
+  return `<div class="grid cols-2">
+    <section class="card">
+      <div class="section-title"><h2>用户信息</h2><span class="badge">${state.user.account || "本地账号"}</span></div>
+      <div class="profile-panel">
+        <button class="avatar-uploader" data-action="upload-avatar" title="上传头像">
+          ${state.user.avatar ? `<img src="${state.user.avatar}" alt="头像" />` : `<span>${state.user.name.slice(0, 1)}</span>`}
+        </button>
+        <input id="avatarInput" type="file" accept="image/*" hidden />
+        <div>
+          <p class="muted">点击头像上传或更换头像</p>
+          <form id="profileForm" class="profile-form">
+            <div class="form-grid">
+              <label>昵称
+                <input name="name" value="${escapeAttr(state.user.name)}" required />
+              </label>
+              <label>登录账号
+                <input name="account" value="${escapeAttr(state.user.account)}" disabled />
+              </label>
+              <label>手机
+                <input name="phone" value="${escapeAttr(state.user.phone)}" inputmode="tel" />
+              </label>
+              <label>邮箱
+                <input name="email" type="email" value="${escapeAttr(state.user.email)}" />
+              </label>
+              <label>生日
+                <input name="birthday" type="date" value="${escapeAttr(state.user.birthday)}" />
+              </label>
+              <label>常住城市
+                <input name="city" value="${escapeAttr(state.user.city)}" />
+              </label>
+              <label>职业
+                <input name="occupation" value="${escapeAttr(state.user.occupation)}" />
+              </label>
+              <label>默认汇总币种
+                <select name="currency">${currencyOptions(state.user.currency)}</select>
+              </label>
+            </div>
+            <button class="primary" type="submit">保存用户信息</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="section-title"><h2>安全与偏好</h2></div>
+      <form id="preferenceForm" class="profile-form">
+        <label>风险偏好
+          <select name="riskLevel">${["保守型", "稳健型", "均衡型", "进取型"].map((item) => `<option ${item === state.user.riskLevel ? "selected" : ""}>${item}</option>`).join("")}</select>
+        </label>
+        <label>隐私锁
+          <select name="privacyLock">${statusOptions(state.user.privacyLock)}</select>
+        </label>
+        <label>数据脱敏
+          <select name="dataMask">${statusOptions(state.user.dataMask)}</select>
+        </label>
+        <label>设备管理
+          <input name="deviceName" value="${escapeAttr(state.user.deviceName)}" />
+        </label>
+        <label>界面主题
+          <select name="theme">
+            <option value="light" ${state.user.theme === "light" ? "selected" : ""}>浅色</option>
+            <option value="dark" ${state.user.theme === "dark" ? "selected" : ""}>深色</option>
+          </select>
+        </label>
+        <div class="profile-actions">
+          <button class="primary" type="submit">保存偏好</button>
+          <button type="button" data-action="logout">退出登录</button>
+        </div>
+      </form>
+    </section>
+  </div>`;
+}
+
+function donutCard(title, labels, values) {
+  const a = `${values[0]}%`;
+  const b = `${values[0] + values[1]}%`;
+  return `<section class="card">
+    <div class="section-title"><h2>${title}</h2></div>
+    <div class="chart-row">
+      <div class="donut" style="--a:${a};--b:${b}"></div>
+      <div class="bars">${labels.map((label, i) => `<div class="bar"><span>${label}</span><div class="bar-track"><i style="--value:${Math.max(values[i], 4)}%"></i></div><strong>${Number(values[i]).toFixed(1)}%</strong></div>`).join("")}</div>
+    </div>
+  </section>`;
+}
+
+function barCard(title, rows) {
+  return `<section class="card"><div class="section-title"><h2>${title}</h2></div>
+    <div class="bars">${rows.map(([label, value, total]) => `<div class="bar"><span>${label}</span><div class="bar-track"><i style="--value:${Math.max(Math.abs(value) / (total || 1) * 100, 3)}%"></i></div><strong>${money(value)}</strong></div>`).join("")}</div>
+  </section>`;
+}
+
+function monthlyGrowthCard(months) {
+  const max = Math.max(...months.map((item) => Math.abs(item.growth)), 1);
+  return `<section class="card">
+    <div class="section-title"><h2>每月资产增长</h2><span class="badge">柱状图</span></div>
+    <div class="column-chart">${months.map((item) => {
+      const height = Math.max(Math.abs(item.growth) / max * 100, 4);
+      const tone = item.growth >= 0 ? "positive" : "negative";
+      return `<div class="column-item">
+        <div class="column-value">${money(item.growth)}</div>
+        <div class="column-track"><i class="${tone}" style="--height:${height}%"></i></div>
+        <span title="${item.label}">${item.label}</span>
+      </div>`;
+    }).join("")}</div>
+  </section>`;
+}
+
+function yoyLineCard(months) {
+  const width = 560;
+  const height = 210;
+  const padding = 26;
+  const values = months.map((item) => item.yoy);
+  const min = Math.min(...values, -0.15);
+  const max = Math.max(...values, 0.15);
+  const range = max - min || 1;
+  const points = values.map((value, index) => {
+    const x = padding + (index / 11) * (width - padding * 2);
+    const y = height - padding - ((value - min) / range) * (height - padding * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+
+  return `<section class="card">
+    <div class="section-title"><h2>同比增长趋势</h2><span class="badge">折线图</span></div>
+    <svg class="line-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="同比增长趋势折线图">
+      <line x1="${padding}" y1="${height - padding}" x2="${width - padding}" y2="${height - padding}" />
+      <line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" />
+      <polyline points="${points}" />
+      ${values.map((value, index) => {
+        const [x, y] = points.split(" ")[index].split(",");
+        const labelY = Number(y) > 42 ? Number(y) - 10 : Number(y) + 20;
+        return `<g><circle cx="${x}" cy="${y}" r="4"></circle><text x="${x}" y="${labelY}">${(value * 100).toFixed(0)}%</text></g>`;
+      }).join("")}
+    </svg>
+    <div class="mini-legend">${months.map((item) => `<span>${item.label}：${percent(item.yoy)}</span>`).join("")}</div>
+  </section>`;
+}
+
+function calendarCard(days) {
+  return `<section class="card">
+    <div class="section-title"><h2>财务日历</h2><span class="badge">每日增长额 / 消费额</span></div>
+    <div class="calendar-weekdays">${["日", "一", "二", "三", "四", "五", "六"].map((day) => `<span>${day}</span>`).join("")}</div>
+    <div class="finance-calendar">${days.map((item) => {
+      if (!item) return `<div class="calendar-cell empty"></div>`;
+      const tone = item.growth > 0 ? "gain" : item.expense > 0 ? "spend" : "";
+      return `<div class="calendar-cell ${tone}">
+        <strong>${item.day}</strong>
+        <span>增 ${money(item.growth)}</span>
+        <span>消 ${money(item.expense)}</span>
+      </div>`;
+    }).join("")}</div>
+  </section>`;
+}
+
+function backtestCard(model) {
+  const width = 760;
+  const height = 220;
+  const padding = 24;
+  const values = model.series.map((item) => item.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const points = model.series.map((item, index) => {
+    const x = padding + (index / (model.series.length - 1)) * (width - padding * 2);
+    const y = height - padding - ((item.value - min) / range) * (height - padding * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+
+  return `<section class="card">
+    <div class="section-title"><h2>回测模型</h2><span class="badge">36 个月策略模拟</span></div>
+    <div class="backtest-layout">
+      <div class="backtest-controls">
+        ${recordsRows([
+          ["初始资金", money(model.principal)],
+          ["每月定投", money(model.monthlyInvest)],
+          ["年化假设", percent(model.annualReturn)],
+          ["压力回撤", percent(model.maxDrawdown)],
+        ])}
+      </div>
+      <div>
+        <div class="grid cols-4 compact-metrics">
+          ${metric("累计投入", money(model.invested), "本金 + 定投")}
+          ${metric("期末资产", money(model.finalValue), "模拟资金曲线")}
+          ${metric("模拟收益", money(model.profit), "期末资产 - 投入")}
+          ${metric("年化收益", percent(model.annualized), `胜率 ${percent(model.winRate)}`)}
+        </div>
+        <svg class="backtest-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="回测资金曲线">
+          <line x1="${padding}" y1="${height - padding}" x2="${width - padding}" y2="${height - padding}" />
+          <line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" />
+          <polyline points="${points}" />
+        </svg>
+        <p class="muted">模型用于策略比较和风险观察，后续可接入真实历史行情、资产配置比例、止盈止损和再平衡规则。</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+function recordsTable(records) {
+  return `<table class="table"><thead><tr><th>日期</th><th>类型</th><th>分类</th><th>账户</th><th>金额</th><th>备注</th></tr></thead>
+    <tbody>${records.map((r) => {
+      const account = state.accounts.find((a) => a.id === r.accountId);
+      return `<tr><td>${r.date}</td><td>${typeLabel(r.type)}</td><td>${r.category} / ${r.sub}</td><td>${account?.name || "-"}</td><td>${money(convert(r.amount, r.currency))}</td><td>${r.note}</td></tr>`;
+    }).join("")}</tbody></table>`;
+}
+
+function ledgerRecordTable(records) {
+  const sorted = [...records].sort((a, b) => `${b.date}${b.createdAt || ""}`.localeCompare(`${a.date}${a.createdAt || ""}`));
+  return `<div class="record-table-wrap"><table class="ledger-table record-table">
+    <thead><tr><th class="col-type">类型</th><th class="col-amount">金额</th><th class="col-category">一级分类</th><th class="col-account">账户</th><th class="col-date">日期</th><th class="col-recorder">记录人</th><th class="col-tag">标签</th><th class="col-note">备注</th><th class="col-actions">操作</th></tr></thead>
+    <tbody>${sorted.map((record) => {
+      const account = state.accounts.find((item) => item.id === record.accountId);
+      return `<tr>
+        <td class="col-type">${typeLabel(record.type)}</td>
+        <td class="col-amount">${money(convert(record.amount, record.currency))}</td>
+        <td class="col-category">${record.category || "-"}</td>
+        <td class="col-account">${account?.name || record.accountId || "-"}</td>
+        <td class="col-date">${record.date || "-"}</td>
+        <td class="col-recorder">${record.recorder || state.user.name || "本人"}</td>
+        <td class="col-tag">${record.tag || "-"}</td>
+        <td class="col-note">${record.note || "-"}</td>
+        <td class="col-actions table-actions">
+          <button data-action="edit-record" data-id="${record.id}">编辑</button>
+          <button data-action="delete-record" data-id="${record.id}">删除</button>
+        </td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="9" class="muted">当前筛选范围暂无记账记录</td></tr>`}</tbody>
+  </table></div>`;
+}
+
+function recordsRows(rows) {
+  return `<table class="table"><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+function typeLabel(type) {
+  return ({ income: "收入", expense: "消费", transfer: "转账" })[type] || type;
+}
+
+function bindViewActions() {
+  document.querySelectorAll("[data-action='ledger-period']").forEach((button) => button.addEventListener("click", () => {
+    ledgerPeriod = button.dataset.period;
+    if (ledgerPeriod === "custom") {
+      filters.periodPreset = "custom";
+    }
+    render();
+  }));
+  document.querySelectorAll("[data-action='ledger-trend']").forEach((button) => button.addEventListener("click", () => {
+    ledgerTrendMode = button.dataset.mode;
+    render();
+  }));
+  document.querySelectorAll("#ledgerStartDate, #ledgerEndDate").forEach((input) => input.addEventListener("change", () => {
+    ledgerPeriod = "custom";
+    filters.periodPreset = "custom";
+    filters.startDate = document.querySelector("#ledgerStartDate")?.value || filters.startDate;
+    filters.endDate = document.querySelector("#ledgerEndDate")?.value || filters.endDate;
+    render();
+  }));
+  document.querySelectorAll("[data-action='auth-mode']").forEach((button) => button.addEventListener("click", () => {
+    authMode = button.dataset.mode;
+    render();
+  }));
+  document.querySelector("#authForm")?.addEventListener("submit", handleAuthSubmit);
+  document.querySelector("#profileForm")?.addEventListener("submit", handleProfileSubmit);
+  document.querySelector("#preferenceForm")?.addEventListener("submit", handlePreferenceSubmit);
+  document.querySelectorAll("[data-action='logout']").forEach((button) => button.addEventListener("click", () => {
+    auth.currentUser = "";
+    saveAuth();
+    authMode = "login";
+    currentModule = "overview";
+    render();
+  }));
+  document.querySelectorAll("[data-action='new-record']").forEach((button) => button.addEventListener("click", () => openRecordDialog()));
+  document.querySelectorAll("[data-action='edit-record']").forEach((button) => button.addEventListener("click", () => {
+    const record = state.records.find((item) => item.id === Number(button.dataset.id));
+    if (record) openRecordDialog(record);
+  }));
+  document.querySelectorAll("[data-action='delete-record']").forEach((button) => button.addEventListener("click", () => {
+    if (!window.confirm("确认删除这条记账记录吗？")) return;
+    state.records = state.records.filter((record) => record.id !== Number(button.dataset.id));
+    saveState();
+    render();
+  }));
+  document.querySelectorAll("[data-action='new-debt']").forEach((button) => button.addEventListener("click", openDebtDialog));
+  document.querySelectorAll("[data-action='new-account']").forEach((button) => button.addEventListener("click", () => openAccountDialog()));
+  document.querySelectorAll("[data-action='edit-account']").forEach((button) => button.addEventListener("click", () => {
+    const account = state.accounts.find((item) => item.id === button.dataset.id);
+    if (account) openAccountDialog(account);
+  }));
+  document.querySelectorAll("[data-action='delete-account']").forEach((button) => button.addEventListener("click", () => {
+    if (state.accounts.length <= 1) {
+      window.alert("至少需要保留一个账户。");
+      return;
+    }
+    const account = state.accounts.find((item) => item.id === button.dataset.id);
+    if (!account || !window.confirm(`确认删除账户「${account.name}」吗？`)) return;
+    state.accounts = state.accounts.filter((item) => item.id !== button.dataset.id);
+    if (filters.account === button.dataset.id) filters.account = "all";
+    saveState();
+    render();
+  }));
+  document.querySelectorAll("[data-action='activate-strategy']").forEach((button) => button.addEventListener("click", () => {
+    state.strategies.forEach((s) => (s.active = s.id === Number(button.dataset.id)));
+    saveState();
+    render();
+  }));
+  document.querySelectorAll("[data-action='toggle-class']").forEach((button) => button.addEventListener("click", () => {
+    const item = state.assetClasses.find((c) => c.id === button.dataset.id);
+    item.visible = !item.visible;
+    saveState();
+    render();
+  }));
+  document.querySelectorAll("[data-action='export']").forEach((button) => button.addEventListener("click", exportCsv));
+  document.querySelectorAll("[data-action='upload-avatar']").forEach((button) => button.addEventListener("click", () => {
+    document.querySelector("#avatarInput")?.click();
+  }));
+  document.querySelector("#avatarInput")?.addEventListener("change", handleAvatarUpload);
+}
+
+function handleAuthSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.querySelector("#authMessage");
+  const data = Object.fromEntries(new FormData(form));
+  const account = data.account.trim();
+  const password = data.password.trim();
+  if (authMode === "login") {
+    const user = auth.users.find((item) => item.account === account && item.password === password);
+    if (!user) {
+      message.textContent = "账号或密码不正确。演示账号 demo，密码 123456。";
+      return;
+    }
+    auth.currentUser = user.account;
+    saveAuth();
+    syncUserFromAuth();
+    currentModule = "overview";
+    render();
+    return;
+  }
+
+  if (auth.users.some((item) => item.account === account)) {
+    message.textContent = "这个账号已经注册，请直接登录。";
+    return;
+  }
+  const profile = {
+    ...seed.user,
+    account,
+    name: data.name.trim(),
+    phone: data.phone.trim(),
+    email: data.email.trim(),
+    currency: data.currency,
+    avatar: "",
+  };
+  auth.users.push({ account, password, profile });
+  auth.currentUser = account;
+  saveAuth();
+  syncUserFromAuth();
+  currentModule = "overview";
+  render();
+}
+
+function handleProfileSubmit(event) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+  state.user = {
+    ...state.user,
+    name: data.name.trim(),
+    phone: data.phone.trim(),
+    email: data.email.trim(),
+    birthday: data.birthday,
+    city: data.city.trim(),
+    occupation: data.occupation.trim(),
+    currency: data.currency,
+  };
+  filters.currency = state.user.currency;
+  saveState();
+  saveProfileToAuth();
+  render();
+}
+
+function handlePreferenceSubmit(event) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+  state.user = {
+    ...state.user,
+    riskLevel: data.riskLevel,
+    privacyLock: data.privacyLock,
+    dataMask: data.dataMask,
+    deviceName: data.deviceName.trim(),
+    theme: data.theme,
+  };
+  document.body.classList.toggle("dark", state.user.theme === "dark");
+  saveState();
+  saveProfileToAuth();
+  render();
+}
+
+function openDebtDialog() {
+  const form = document.querySelector("#debtForm");
+  form.reset();
+  form.startDate.value = today;
+  const due = new Date();
+  due.setMonth(due.getMonth() + 12);
+  form.dueDate.value = due.toISOString().slice(0, 10);
+  form.principal.value = "";
+  form.annualRate.value = "0";
+  updateDebtPreview();
+  document.querySelector("#debtDialog").showModal();
+}
+
+function handleDebtSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const attachment = data.get("attachment");
+  const debt = {
+    id: Date.now(),
+    category: data.get("category"),
+    type: data.get("type"),
+    name: String(data.get("name") || "").trim(),
+    principal: Number(data.get("principal")) || 0,
+    annualRate: Number(data.get("annualRate")) || 0,
+    amount: Number(data.get("amount")) || 0,
+    note: String(data.get("note") || "").trim(),
+    attachment: attachment?.name || "",
+    startDate: data.get("startDate"),
+    dueDate: data.get("dueDate"),
+    repaymentMethod: data.get("repaymentMethod"),
+  };
+  const plan = debtPlan(debt);
+  debt.amount = Number(plan.totalAmount.toFixed(2));
+  state.debts.unshift(debt);
+  saveState();
+  document.querySelector("#debtDialog").close();
+  render();
+}
+
+function openAccountDialog(account = null) {
+  const form = document.querySelector("#accountForm");
+  form.accountId.value = account?.id || "";
+  form.name.value = account?.name || "";
+  form.owner.value = account?.owner || state.user.name || "本人";
+  form.currency.innerHTML = currencyOptions(account?.currency || state.user.currency);
+  form.type.value = account?.type || "现金账户";
+  form.balance.value = account?.balance ?? 0;
+  form.liability.value = account?.liability ?? 0;
+  form.querySelector("h2").textContent = account ? "编辑账户" : "新增账户";
+  document.querySelector("#accountDialog").showModal();
+}
+
+function handleAccountSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = Object.fromEntries(new FormData(form));
+  const id = data.accountId || `account-${Date.now()}`;
+  const existing = state.accounts.find((account) => account.id === id);
+  const payload = {
+    id,
+    name: String(data.name || "").trim(),
+    owner: String(data.owner || "").trim() || "本人",
+    currency: data.currency,
+    type: data.type,
+    balance: Number(data.balance) || 0,
+    liability: Number(data.liability) || 0,
+    enabled: existing?.enabled ?? true,
+  };
+  if (!payload.name) return;
+  const index = state.accounts.findIndex((account) => account.id === id);
+  if (index >= 0) {
+    state.accounts[index] = { ...state.accounts[index], ...payload };
+  } else {
+    state.accounts.unshift(payload);
+  }
+  saveState();
+  document.querySelector("#accountDialog").close();
+  render();
+}
+
+function updateDebtPreview() {
+  const form = document.querySelector("#debtForm");
+  if (!form) return;
+  const debt = {
+    principal: Number(form.principal.value) || 0,
+    annualRate: Number(form.annualRate.value) || 0,
+    startDate: form.startDate.value,
+    dueDate: form.dueDate.value,
+    repaymentMethod: form.repaymentMethod.value,
+  };
+  const plan = debtPlan(debt);
+  form.amount.value = plan.totalAmount ? plan.totalAmount.toFixed(2) : "";
+  document.querySelector("#debtCalcPreview").innerHTML = recordsRows([
+    ["期数", `${plan.months} 期`, "还款方式", repaymentMethodLabel(debt.repaymentMethod)],
+    ["总金额", money(plan.totalAmount), "总利息", money(plan.totalInterest)],
+    ["每期金额", money(plan.monthlyPayment), "本金", money(debt.principal)],
+  ]);
+}
+
+function openRecordDialog(record = null) {
+  const form = document.querySelector("#recordForm");
+  form.recordId.value = record?.id || "";
+  form.type.value = record?.type || "income";
+  form.amount.value = record?.amount || "";
+  updateRecordCategoryOptions(record?.category);
+  form.accountId.innerHTML = state.accounts.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+  form.accountId.value = record?.accountId || state.accounts[0]?.id || "";
+  form.date.value = record?.date || today;
+  form.recorder.value = record?.recorder || state.user.name || "本人";
+  updateRecorderOptions();
+  updateRecordTagOptions(record?.tag || "");
+  form.note.value = record?.note || "";
+  form.querySelector("h2").textContent = record ? "编辑流水" : "新增流水";
+  document.querySelector("#recordDialog").showModal();
+}
+
+function updateRecordCategoryOptions(preferred = "") {
+  const form = document.querySelector("#recordForm");
+  if (!form) return;
+  let categories = currentModule === "finance"
+    ? ["理财收入", "理财亏损"]
+    : getRecordCategories(form.type.value);
+  if (preferred && !categories.includes(preferred)) categories = [preferred, ...categories];
+  const selected = preferred && categories.includes(preferred) ? preferred : categories[0] || "";
+  form.category.innerHTML = categories.map((category) => `<option value="${escapeAttr(category)}">${category}</option>`).join("");
+  form.category.value = selected;
+  updateRecordTagOptions();
+}
+
+function getRecordCategories(type) {
+  return [...new Set([...defaultRecordCategories(type), ...(state.customCategories.records?.[type] || [])])];
+}
+
+function addRecordCategory() {
+  openRecordOptionDialog("category");
+}
+
+function defaultRecordCategories(type) {
+  return {
+    income: ["劳动收入", "其他收入"],
+    expense: ["日常消费", "餐饮消费", "交通出行", "住房支出", "偿债支出", "其他支出"],
+    transfer: ["跨币种转账", "账户互转"],
+  }[type] || [];
+}
+
+function updateRecordTagOptions(preferred = "") {
+  const form = document.querySelector("#recordForm");
+  if (!form) return;
+  const category = form.category.value.trim();
+  const tags = state.recordTags.tagsByCategory[category] || [];
+  const lastTag = state.recordTags.lastByCategory[category] || "";
+  const selected = preferred || lastTag || tags[0] || "";
+  const options = selected && !tags.includes(selected) ? [selected, ...tags] : tags;
+  form.tag.innerHTML = [
+    `<option value="">无标签</option>`,
+    ...options.map((tag) => `<option value="${escapeAttr(tag)}">${tag}</option>`),
+  ].join("");
+  form.tag.value = selected;
+}
+
+function addRecordTag() {
+  openRecordOptionDialog("tag");
+}
+
+function saveRecordTag(category, tag) {
+  if (!category || !tag) return;
+  const tags = state.recordTags.tagsByCategory[category] || [];
+  state.recordTags.tagsByCategory[category] = [...new Set([tag, ...tags])];
+  state.recordTags.lastByCategory[category] = tag;
+}
+
+function openRecordOptionDialog(kind) {
+  const optionForm = document.querySelector("#recordOptionForm");
+  optionForm.kind.value = kind;
+  optionForm.name.value = "";
+  optionForm.querySelector("h2").textContent = kind === "category" ? "增加分类" : "添加标签";
+  renderRecordOptionManager(kind);
+  document.querySelector("#recordOptionDialog").showModal();
+  optionForm.name.focus();
+}
+
+function renderRecordOptionManager(kind) {
+  const form = document.querySelector("#recordForm");
+  const type = form.type.value;
+  const category = form.category.value.trim();
+  const customCategories = state.customCategories.records?.[type] || [];
+  const items = kind === "category"
+    ? getRecordCategories(type).map((name) => ({ name, removable: customCategories.includes(name) }))
+    : (state.recordTags.tagsByCategory[category] || []).map((name) => ({ name, removable: true }));
+  document.querySelector("#recordOptionScope").textContent = kind === "category"
+    ? `当前类型：${typeLabel(type)}。系统分类不可删除，自定义分类可删除。`
+    : `当前一级分类：${category || "未选择"}。标签可新增、可删除。`;
+  document.querySelector("#recordOptionList").innerHTML = items.length
+    ? items.map((item) => `<span class="option-chip ${item.removable ? "" : "locked"}">
+        ${item.name}
+        ${item.removable ? `<button type="button" data-action="delete-record-option" data-kind="${kind}" data-name="${escapeAttr(item.name)}" title="删除">×</button>` : ""}
+      </span>`).join("")
+    : `<p class="muted">${kind === "category" ? "暂无分类" : "暂无标签"}</p>`;
+  document.querySelectorAll("[data-action='delete-record-option']").forEach((button) => button.addEventListener("click", () => deleteRecordOption(button.dataset.kind, button.dataset.name)));
+}
+
+function handleRecordOptionSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const kind = form.kind.value;
+  const name = form.name.value.trim();
+  if (!name) return;
+  const recordForm = document.querySelector("#recordForm");
+  if (kind === "category") {
+    saveCustomRecordCategory(name, recordForm.type.value);
+    updateRecordCategoryOptions(name);
+  } else {
+    saveRecordTag(recordForm.category.value.trim(), name);
+    updateRecordTagOptions(name);
+  }
+  form.name.value = "";
+  renderRecordOptionManager(kind);
+  saveState();
+}
+
+function deleteRecordOption(kind, name) {
+  const form = document.querySelector("#recordForm");
+  if (kind === "category") {
+    const type = form.type.value;
+    state.customCategories.records[type] = (state.customCategories.records[type] || []).filter((item) => item !== name);
+    updateRecordCategoryOptions();
+  } else {
+    const category = form.category.value.trim();
+    state.recordTags.tagsByCategory[category] = (state.recordTags.tagsByCategory[category] || []).filter((item) => item !== name);
+    if (state.recordTags.lastByCategory[category] === name) state.recordTags.lastByCategory[category] = "";
+    updateRecordTagOptions();
+  }
+  renderRecordOptionManager(kind);
+  saveState();
+}
+
+function updateRecorderOptions() {
+  const form = document.querySelector("#recordForm");
+  if (!form) return;
+  const current = form.recorder.value.trim();
+  const names = [...new Set([current, state.user.name, "本人", ...(state.recorders || [])].filter(Boolean))];
+  document.querySelector("#recordRecorderOptions").innerHTML = names.map((name) => `<button type="button" data-action="pick-recorder" data-recorder="${escapeAttr(name)}">${name}</button>`).join("");
+  document.querySelectorAll("[data-action='pick-recorder']").forEach((button) => button.addEventListener("click", () => {
+    form.recorder.value = button.dataset.recorder;
+    updateRecorderOptions();
+  }));
+}
+
+function saveRecorder(name) {
+  const recorder = String(name || "").trim();
+  if (!recorder) return;
+  state.recorders = [...new Set([recorder, ...(state.recorders || [])])].slice(0, 12);
+}
+
+function saveCustomRecordCategory(category, type) {
+  if (currentModule === "finance") return;
+  if (!state.customCategories.records[type]) state.customCategories.records[type] = [];
+  if (defaultRecordCategories(type).includes(category)) return;
+  state.customCategories.records[type] = [...new Set([...(state.customCategories.records[type] || []), category])];
+}
+
+function exportCsv() {
+  const header = "日期,类型,分类,账户,金额,币种,备注\n";
+  const rows = filteredRecords().map((r) => [r.date, typeLabel(r.type), `${r.category}/${r.sub}`, r.accountId, r.amount, r.currency, r.note].join(",")).join("\n");
+  const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "资产报表.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function handleAvatarUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    state.user.avatar = reader.result;
+    saveState();
+    saveProfileToAuth();
+    render();
+  });
+  reader.readAsDataURL(file);
+}
+
+init();
